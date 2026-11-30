@@ -41,7 +41,8 @@ function eventItem(e, ed) {
             playerRow(e.team, e.playerInNum, { sym: '\u2191', cls: 'in', label: 'Nastupuje' })
           ]
         : playerRow(e.team, e.playerNum),
-      ed ? h('div', { class: 'tl-actions' },
+        e.type === 'red' && e.redReason
+        ? h('div', { class: 'tl-actions' },
         h('button', { type: 'button', class: 'btn outline small', onclick: () => openEventDialog(e) }, 'Upravit'),
         h('button', { type: 'button', class: 'btn outline small', onclick: () => removeEvent(e) }, 'Odebrat')
       ) : null
@@ -223,6 +224,7 @@ function refreshGrids(selPlayerNum, selInNum) {
 
   $('in-box').hidden = type !== 'sub';
   $('kind-box').hidden = type !== 'goal';
+  $('red-reason-box').hidden = type !== 'red';
   $('goal-count-box').style.display = (type === 'goal') ? 'flex' : 'none';
   $('player-legend').textContent = type === 'sub' ? 'Odchází (ze hřiště), číslo dresu' : 'Hráč, číslo dresu';
 
@@ -280,6 +282,8 @@ function openEventDialog(e) {
   form.elements.type.value = e ? e.type : 'goal';
   form.elements.team.value = e ? e.team : 'home';
   form.elements.kind.value = e && e.goalKind ? e.goalKind : 'regular';
+  form.elements.redReasonPreset.value = (e && e.redReasonPreset) ? e.redReasonPreset : '';
+  form.elements.redReasonNote.value = (e && e.redReasonNote) ? e.redReasonNote : '';
   form.elements.minute.value = e ? e.minute : '';
   $('goal-count').value = 1;
   $('form-error').textContent = '';
@@ -304,6 +308,14 @@ form.addEventListener('submit', async (ev) => {
   const playerNum = num('playerNum');
   const playerInNum = num('playerInNum');
 
+  const presetEl = form.elements.redReasonPreset;
+  const noteEl = form.elements.redReasonNote;
+  const redPreset = type === 'red' && presetEl ? presetEl.value : '';
+  const redNote = type === 'red' && noteEl ? noteEl.value.trim() : '';
+  const redReason = type === 'red'
+    ? (redPreset === 'Jiné' ? redNote : (redNote ? `${redPreset} – ${redNote}` : redPreset))
+    : null;
+
   let err = !Number.isInteger(minute) || minute < 1 || minute > 120
     ? 'Zadejte minutu od 1 do 120.'
     : !playerNum
@@ -312,23 +324,32 @@ form.addEventListener('submit', async (ev) => {
         ? 'Vyberte hráče, který nastupuje.'
         : type === 'sub' && playerInNum === playerNum
           ? 'Střídaný a nastupující hráč musí být různí.'
-          : !editingId && state.phase === 2 && minute < 46
-            ? 'Ve 2. poločase zadejte minutu od 46 výše (1. poločas upravte v seznamu).'
-            : '';
+          : type === 'red' && !redPreset
+            ? 'Vyberte důvod udělení červené karty.'
+            : type === 'red' && redPreset === 'Jiné' && !redNote
+              ? 'U volby „Jiný důvod“ napište popis vyloučení.'
+              : !editingId && state.phase === 2 && minute < 46
+                ? 'Ve 2. poločase zadejte minutu od 46 výše (1. poločas upravte v seznamu).'
+                : '';
 
   if (!err) {
     const testEvent = {
       id: editingId || state.nextId,
-      minute, type, team, playerNum,
+      minute,
+      type,
+      team,
+      playerNum,
       playerInNum: type === 'sub' ? playerInNum : null,
-      goalKind: type === 'goal' ? val('kind') : null
+      goalKind: type === 'goal' ? val('kind') : null,
+      redReason,
+      redReasonPreset: type === 'red' ? redPreset : null,
+      redReasonNote: type === 'red' ? redNote : null
     };
     const simulated = editingId
       ? state.events.map(x => x.id === editingId ? testEvent : x)
       : [...state.events, testEvent];
 
     const logicErrs = checkEventsConsistency(simulated, state.teams);
-    // Povolíme uložit 2. žlutou kartu, protože hned po zavření nabídneme automatickou červenou
     const blockingErr = logicErrs.find(msg => !msg.startsWith('Chybí červená karta po 2. ŽK'));
     if (blockingErr) err = blockingErr;
   }
@@ -339,9 +360,15 @@ form.addEventListener('submit', async (ev) => {
   const goalAmount = type === 'goal' && !editingId ? (Number($('goal-count').value) || 1) : 1;
   for (let i = 0; i < goalAmount; i++) {
     const data = {
-      minute, type, team, playerNum,
+      minute,
+      type,
+      team,
+      playerNum,
       playerInNum: type === 'sub' ? playerInNum : null,
-      goalKind: type === 'goal' ? val('kind') : null
+      goalKind: type === 'goal' ? val('kind') : null,
+      redReason,
+      redReasonPreset: type === 'red' ? redPreset : null,
+      redReasonNote: type === 'red' ? redNote : null
     };
     if (editingId) {
       const idx = state.events.findIndex((x) => x.id === editingId);
@@ -363,7 +390,18 @@ form.addEventListener('submit', async (ev) => {
         'Zapsat červenou'
       );
       if (addRed) {
-        state.events.push({ id: state.nextId++, minute, type: 'red', team, playerNum, playerInNum: null, goalKind: null });
+        state.events.push({
+          id: state.nextId++,
+          minute,
+          type: 'red',
+          team,
+          playerNum,
+          playerInNum: null,
+          goalKind: null,
+          redReason: '2. žlutá karta',
+          redReasonPreset: '2. žlutá karta',
+          redReasonNote: ''
+        });
       }
     }
   }

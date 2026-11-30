@@ -138,6 +138,9 @@ function checkEventsConsistency(events, teams) {
           errors.push(`${pName} má zapsané více než 2 žluté karty.`);
         }
       } else if (e.type === 'red') {
+        if (!e.redReason || e.redReason.trim() === '') {
+          errors.push(`Chybí důvod vyloučení u červené karty: ${pName}`);
+        }
         ejected.add(e.playerNum);
         onPitch.delete(e.playerNum);
       } else if (e.type === 'sub') {

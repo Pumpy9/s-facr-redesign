@@ -158,6 +158,20 @@
       <label class="choice"><input type="radio" name="kind" value="penalty"><span>Pokutový kop</span></label>
       <label class="choice"><input type="radio" name="kind" value="own"><span>Vlastní branka</span></label>
     </fieldset>
+    <fieldset class="seg" id="red-reason-box" hidden>
+      <legend>Důvod vyloučení (Povinné)</legend>
+      <select name="redReasonPreset" style="width: 100%; margin-bottom: 8px;">
+        <option value="">-- Vyberte důvod červené karty --</option>
+        <option value="2. žlutá karta">2. žlutá karta (po předchozím napomínání)</option>
+        <option value="Zmaření zjevné brankové možnosti">Zmaření zjevné brankové možnosti</option>
+        <option value="Surová hra">Surová hra</option>
+        <option value="Hrubé nesportovní chování">Hrubé nesportovní chování</option>
+        <option value="Hrubé urážky">Hrubé urážky vůči rozhodčímu / soupeři</option>
+        <option value="Násilné chování">Násilné chování / udeření</option>
+        <option value="Jiné">Jiný důvod (upřesnit níže)</option>
+      </select>
+      <input type="text" name="redReasonNote" placeholder="Podrobný popis důvodu (nepovinné, u 'Jiné' povinné)..." style="width: 100%;">
+    </fieldset>
     <div style="display: flex; gap: 20px; align-items: center; margin-top: 12px;">
       <label class="minute">Minuta <input type="number" name="minute" min="1" max="120" inputmode="numeric"></label>
       <div id="goal-count-box" style="display: flex; gap: 8px; align-items: center;">

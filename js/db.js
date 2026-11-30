@@ -360,6 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
           playerInId: rosterPlayerIn ? rosterPlayerIn.id : null,
           playerInName: rosterPlayerIn ? rosterPlayerIn.name : null,
           playerInNum: rosterPlayerIn ? rosterPlayerIn.number : e.playerInNum,
+          reason: e.type === 'red' ? (e.redReason || '') : null,
           note: note
         };
       });

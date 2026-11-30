@@ -101,6 +101,29 @@
           `;
         }
 
+        let redDetailsHtml = '';
+        if (e.type === 'red') {
+          const reasonText = e.reason || 'Důvod vyloučení nebyl v zápisu blíže specifikován.';
+          redDetailsHtml = `
+            <details class="red-reason-box">
+              <summary>Důvod vyloučení</summary>
+              <p>${reasonText}</p>
+            </details>
+          `;
+        }
+
+        return `
+          <li class="tl-item ${isHome ? 'home' : 'away'}">
+            <span class="tl-min">${e.minute}′</span>
+            <div class="tl-ev">
+              <p class="tl-team">${clubName}</p>
+              <p class="tl-row">${typeIcon}<strong>${typeText}</strong>${noteHtml}</p>
+              ${playersHtml}
+              ${redDetailsHtml}
+            </div>
+          </li>
+        `;
+
         return `
           <li class="tl-item ${isHome ? 'home' : 'away'}">
             <span class="tl-min">${e.minute}′</span>

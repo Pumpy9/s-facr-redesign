@@ -328,3 +328,49 @@ legend { font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 6px; 
   .scoreboard { background: #fff; color: #000; border: 1px solid #000; }
   .sb-phase, .tl-half span { background: none; border: 1px solid #000; color: #000; }
 }
+
+/* === ROZKLIKÁVACÍ DŮVOD ČERVENÉ KARTY (VEŘEJNÝ PORTÁL) === */
+.red-reason-box {
+  margin-top: 4px;
+  max-width: 280px;
+}
+.red-reason-box summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--danger);
+  background: #FDE8E8;
+  padding: 4px 10px;
+  border-radius: 8px;
+  list-style: none;
+  user-select: none;
+  transition: background 0.15s;
+}
+.red-reason-box summary::-webkit-details-marker {
+  display: none;
+}
+.red-reason-box summary::after {
+  content: "▾";
+  font-size: 0.9em;
+  transition: transform 0.2s;
+}
+.red-reason-box[open] summary::after {
+  transform: rotate(180deg);
+}
+.red-reason-box summary:hover {
+  background: #FBD5D5;
+}
+.red-reason-box p {
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: #FFF5F5;
+  border: 1px solid #F8B4B4;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--text);
+  text-align: left;
+  line-height: 1.35;
+}
