@@ -65,8 +65,8 @@
         <h1 id="title">Evidence hráčů</h1>
       </div>
       <div class="actions">
-        <button type="button" class="btn outline" onclick="alert('Export do XLS je v demu vypnutý.')">Export (XLS)</button>
-        <button type="button" class="btn" onclick="alert('Přidávání hráčů je v demu vypnuté.')">Přidat hráče</button>
+        <button type="button" class="btn outline" id="export-btn">Export (CSV)</button>
+        <button type="button" class="btn" id="open-add-player-btn">Přidat hráče</button>
       </div>
     </header>
 
@@ -86,6 +86,30 @@
     </div>
 
     <div class="players-grid" id="players-grid"></div>
+
+    <dialog id="add-player-dialog" aria-labelledby="apd-title">
+      <form id="add-player-form">
+        <h2 id="apd-title">Registrace nového hráče</h2>
+        <div class="form-stacked">
+          <label>Jméno a příjmení <input type="text" name="name" required style="width: 60%; text-align: left;"></label>
+          <label>Ročník narození <input type="number" name="year" min="1960" max="2020" value="2004" required></label>
+          <label>Číslo dresu <input type="number" name="number" min="1" max="99" value="15" required></label>
+          <label>Pozice
+            <select name="position" style="width: 60%;">
+              <option value="Brankář">Brankář</option>
+              <option value="Obránce">Obránce</option>
+              <option value="Záložník" selected>Záložník</option>
+              <option value="Útočník">Útočník</option>
+            </select>
+          </label>
+        </div>
+        <div class="dlg-actions" style="margin-top: 20px;">
+          <button type="button" class="btn outline" id="apd-cancel">Zrušit</button>
+          <button type="submit" class="btn">Uložit hráče</button>
+        </div>
+      </form>
+    </dialog>
+
   </main>
 </div>
 
@@ -179,6 +203,53 @@
   statusSelect.addEventListener('change', renderPlayers);
 
   renderPlayers();
+
+  // Export aktuálního seznamu hráčů do CSV pro Excel
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const header = ['ID', 'Jméno', 'Ročník', 'Klub', 'Stav členství'];
+    const rows = playersData.map(p => [
+      p.id, p.name, p.year, p.club, p.active ? 'Aktivní' : 'Nezaplaceno'
+    ]);
+    const csv = '\uFEFF' + [header, ...rows].map(r => r.join(';')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hraci-${club ? club.id : 'klub'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Přidání nového hráče přes modální dialog
+  const addDlg = document.getElementById('add-player-dialog');
+  const addForm = document.getElementById('add-player-form');
+  document.getElementById('open-add-player-btn').onclick = () => addDlg.showModal();
+  document.getElementById('apd-cancel').onclick = () => addDlg.close();
+
+  addForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const newId = String(Date.now()).slice(-4);
+    const name = addForm.elements.name.value.trim();
+    const year = Number(addForm.elements.year.value);
+    const number = Number(addForm.elements.number.value);
+    const position = addForm.elements.position.value;
+
+    playersData.unshift({
+      id: newId,
+      name,
+      year,
+      club: club ? club.shortName : 'Klub',
+      since: new Date().toLocaleDateString('cs-CZ'),
+      photo: 'Platná',
+      active: true
+    });
+
+    db.players.push({ id: newId, name, year, clubId, position, goals: 0, number });
+    addForm.reset();
+    addDlg.close();
+    renderPlayers();
+  });
+
 </script>
 </body>
 </html>

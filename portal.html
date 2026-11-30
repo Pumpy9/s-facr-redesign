@@ -6,16 +6,6 @@
 <title>Veřejný portál – IS FAČR</title>
 <link rel="stylesheet" href="css/styles.css">
 <style>
-  body { background: var(--surface); display: flex; flex-direction: column; min-height: 100vh; }
-  .public-header { background: var(--primary); color: #fff; padding: 0 40px; height: 72px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(30,42,94,.15); position: sticky; top: 0; z-index: 100; }
-  .public-brand { font-size: 1.4rem; font-weight: 700; margin: 0; display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: #fff; }
-  .public-brand span { font-size: 1rem; font-weight: 400; opacity: 0.85; }
-  
-  .public-nav { display: flex; gap: 24px; align-items: center; }
-  .public-nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-weight: 500; font-size: 1rem; transition: color 0.2s; }
-  .public-nav a:hover { color: #fff; }
-  .public-nav a.btn {display: inline-flex; align-items: center; justify-content: center;}
-  
   .hero-section { background: linear-gradient(135deg, var(--primary) 0%, #2A3B85 100%); color: #fff; padding: 60px 40px; text-align: center; }
   .hero-section h1 { font-size: 2.5rem; margin-bottom: 16px; }
   .hero-section p { font-size: 1.1rem; opacity: 0.9; margin-bottom: 32px; }
@@ -51,7 +41,6 @@
   .badge-player { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
   .suggestion-empty { padding: 16px 20px; color: var(--muted); text-align: center; font-size: 0.95rem; }
   
-  .public-main { padding: 40px; max-width: 1200px; margin: 0 auto; width: 100%; flex-grow: 1; }
   .portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
   .portal-card { background: var(--card); padding: 24px; border-radius: var(--radius); box-shadow: 0 4px 12px rgba(20,24,43,.05); border: 1px solid var(--line); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; text-decoration: none; color: var(--text); }
   .portal-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(30,42,94,.1); border-color: var(--primary); }

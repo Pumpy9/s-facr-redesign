@@ -6,25 +6,9 @@
 <title>Databáze hráčů – Veřejný portál IS FAČR</title>
 <link rel="stylesheet" href="css/styles.css">
 <style>
-  body { background: var(--surface); display: flex; flex-direction: column; min-height: 100vh; }
-  .public-header { background: var(--primary); color: #fff; padding: 0 40px; height: 72px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(30,42,94,.15); position: sticky; top: 0; z-index: 100; }
-  .public-brand { font-size: 1.4rem; font-weight: 700; margin: 0; display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: #fff; }
-  .public-brand span { font-size: 1rem; font-weight: 400; opacity: 0.85; }
-  .public-nav { display: flex; gap: 24px; align-items: center; }
-  .public-nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-weight: 500; font-size: 1rem; }
-  .public-nav a:hover { color: #fff; }
-  .public-main { padding: 40px; max-width: 1200px; margin: 0 auto; width: 100%; flex-grow: 1; }
-  
   .search-box { display: flex; gap: 12px; margin-bottom: 24px; background: var(--card); padding: 20px; border-radius: var(--radius); box-shadow: 0 1px 3px rgba(20,24,43,.12); }
   .search-box input { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; font-size: 1rem; outline: none; }
   .search-box input:focus { border-color: var(--primary); }
-  
-  .table-wrapper { overflow-x: auto; background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(20,24,43,.12); margin-bottom: 24px; }
-  .data-table { width: 100%; border-collapse: collapse; text-align: left; }
-  .data-table th, .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  .data-table th { background: #f8f9fc; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
-  .data-table tbody tr:hover { background: var(--surface); }
-
   /* Styly pro stránkování */
   .pagination { display: flex; justify-content: center; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
   .pagination button { min-width: 40px; padding: 0 12px; }

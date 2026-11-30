@@ -24,16 +24,6 @@
   .link-group ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
   .link-group a { display: flex; align-items: center; text-decoration: none; color: var(--text); font-weight: 500; min-height: 40px; padding: 0 8px; border-radius: 8px; transition: background 0.2s; }
   .link-group a:hover { background: var(--surface); color: var(--primary); }
-
-  .table-wrapper { overflow-x: auto; background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(20,24,43,.12); }
-  .data-table { width: 100%; border-collapse: collapse; min-width: 600px; }
-  .data-table th, .data-table td { padding: 16px; text-align: left; border-bottom: 1px solid var(--line); }
-  .data-table th { background: #f8f9fc; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
-  .data-table tr:last-child td { border-bottom: none; }
-  .data-table tbody tr:hover { background: var(--surface); }
-  
-  .badge-link { display: inline-flex; align-items: center; justify-content: center; background: var(--primary); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.9rem; padding: 6px 16px; border-radius: 20px; min-height: 36px; }
-  .badge-link:hover { opacity: 0.9; }
 </style>
 </head>
 <body>
@@ -42,8 +32,7 @@
   <nav class="side" aria-label="Hlavní navigace">
     <a href="portal.html" class="brand" style="display: block; padding: 0; min-height: auto; border-radius: 0; background: transparent;">FAČR <span>informační systém</span></a>
     <a href="dashboard.html" aria-current="page">Rozcestník klubu</a>
-    <a href="players.html">Přehled členů</a>
-    <a href="players.html">Přehled hráčů</a>
+    <a href="players.html">Přehled hráčů a členů</a>
     <a href="index.html?id=1003" id="nav-match-link">Družstva a utkání</a>
     <a href="public-league.html">Soutěže (veřejné)</a>
     <a href="portal.html">Veřejný portál</a>
@@ -92,8 +81,8 @@
         <h3>Klub</h3>
         <ul>
           <li><a href="public-club.html" id="link-public-club">Veřejný profil klubu</a></li>
-          <li><a href="dashboard.html">Žádosti klubu</a></li>
-          <li><a href="dashboard.html">Administrátoři klubu</a></li>
+          <li><a href="#" id="open-requests-btn">Žádosti klubu</a></li>
+          <li><a href="#" id="open-admins-btn">Administrátoři klubu</a></li>
         </ul>
       </div>
       <div class="link-group">
@@ -142,6 +131,14 @@
       </div>
     </section>
 
+    <dialog id="club-info-dialog" aria-labelledby="cid-title">
+      <h2 id="cid-title"></h2>
+      <div id="cid-body" style="margin: 12px 0 20px;"></div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="cid-close">Zavřít</button>
+      </div>
+    </dialog>
+    
   </main>
 </div>
 
@@ -203,6 +200,37 @@
       }).join('');
     }
   }
+
+  const infoDlg = document.getElementById('club-info-dialog');
+  document.getElementById('cid-close').onclick = () => infoDlg.close();
+
+  document.getElementById('open-admins-btn').onclick = (e) => {
+    e.preventDefault();
+    const admins = db.users.filter(u => u.role === 'club' && u.clubId === club.id);
+    document.getElementById('cid-title').textContent = `Administrátoři – ${club.shortName}`;
+    document.getElementById('cid-body').innerHTML = `
+      <p class="muted" style="margin-bottom: 12px;">Osoby s oprávněním spravovat soupisky a členskou základnu klubu:</p>
+      <ul class="checks">
+        <li><span><strong>${club.manager}</strong><small>Vedoucí mužstva (hlavní kontakt)</small></span><span class="chip ok">Aktivní</span></li>
+        ${admins.map(a => `<li><span><strong>${a.name}</strong><small>${a.email}</small></span><span class="chip ok">Správce IS</span></li>`).join('')}
+      </ul>
+    `;
+    infoDlg.showModal();
+  };
+
+  document.getElementById('open-requests-btn').onclick = (e) => {
+    e.preventDefault();
+    document.getElementById('cid-title').textContent = `Žádosti klubu – ${club.shortName}`;
+    document.getElementById('cid-body').innerHTML = `
+      <p class="muted" style="margin-bottom: 12px;">Přehled podaných přestupů, hostování a změn termínů utkání:</p>
+      <ul class="checks">
+        <li><span><strong>Přestup – Dominik Marek</strong><small>Z klubu AC Holešov • Podáno 18.02.2026</small></span><span class="chip ok">Schváleno</span></li>
+        <li><span><strong>Změna termínu utkání (16. kolo)</strong><small>${club.shortName} – Rymice B</small></span><span class="chip warn">Čeká na soupeře</span></li>
+      </ul>
+    `;
+    infoDlg.showModal();
+  };
+
 </script>
 </body>
 </html>

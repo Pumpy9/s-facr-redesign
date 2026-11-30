@@ -288,6 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Funkce pro odhlášení přímo z veřejného portálu
     document.getElementById('public-logout-btn').addEventListener('click', () => {
       localStorage.removeItem('facr-role');
+      localStorage.removeItem('facr-user-id');
       window.location.reload();
     });
   } else {
@@ -340,15 +341,21 @@ document.addEventListener('DOMContentLoaded', () => {
       m.status = 'played';
       m.scoreHome = scoreHome;
       m.scoreAway = scoreAway;
+      m.lineups = saved.teams;
+      m.refereeReport = saved.refereeReport || '';
       m.events = (saved.events || []).map(e => {
         const teamId = e.team === 'home' ? m.homeId : m.awayId;
         const rosterPlayer = saved.teams[e.team].roster.find(p => p.number === e.playerNum);
+        const rosterPlayerIn = e.playerInNum
+          ? saved.teams[e.team].roster.find(p => p.number === e.playerInNum)
+          : null;
         const note = e.goalKind === 'penalty' ? 'pokutový kop' : e.goalKind === 'own' ? 'vlastní branka' : '';
         return {
           minute: e.minute,
           type: e.type,
           teamId: teamId,
           playerId: rosterPlayer ? rosterPlayer.id : null,
+          playerInId: rosterPlayerIn ? rosterPlayerIn.id : null,
           note: note
         };
       });
@@ -408,3 +415,36 @@ function resetAllMatches() {
   });
   window.location.reload();
 }
+
+// --- Automatické mobilní menu (hamburger drawer) pro administraci a zápis ---
+document.addEventListener('DOMContentLoaded', () => {
+  const sideNav = document.querySelector('nav.side');
+  const layout = document.querySelector('.layout');
+  if (!sideNav || !layout) return;
+
+  // Horní mobilní lišta
+  const topbar = document.createElement('header');
+  topbar.className = 'mobile-topbar';
+  topbar.innerHTML = `
+    <a href="portal.html" class="brand-mini">FAČR <span>IS</span></a>
+    <button type="button" class="mobile-menu-btn" aria-label="Otevřít menu" aria-expanded="false">☰ Menu</button>
+  `;
+
+  // Tmavé pozadí za vysunutým menu
+  const backdrop = document.createElement('div');
+  backdrop.className = 'mobile-backdrop';
+
+  layout.parentNode.insertBefore(topbar, layout);
+  document.body.appendChild(backdrop);
+
+  const btn = topbar.querySelector('.mobile-menu-btn');
+  const toggleMenu = (open) => {
+    sideNav.classList.toggle('is-open', open);
+    backdrop.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? '✕ Zavřít' : '☰ Menu';
+  };
+
+  btn.addEventListener('click', () => toggleMenu(!sideNav.classList.contains('is-open')));
+  backdrop.addEventListener('click', () => toggleMenu(false));
+});

@@ -29,8 +29,8 @@
     <div style="margin-top: auto; padding: 16px; background: rgba(0,0,0,0.15); border-radius: 12px;">
       <div style="font-size: 0.85rem; opacity: 0.8; margin-bottom: 2px;">Přihlášen jako:</div>
       <div id="sidebar-user-name" style="font-weight: 600; margin-bottom: 16px;">Administrátor Klubu</div>
-      <a href="login.html" onclick="localStorage.removeItem('facr-role')" style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; text-decoration: none; min-height: 36px; font-weight: 500; font-size: 0.9rem;">
-        dhlásit se
+      <a href="login.html" onclick="localStorage.removeItem('facr-role'); localStorage.removeItem('facr-user-id');" style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; text-decoration: none; min-height: 36px; font-weight: 500; font-size: 0.9rem;">
+        Odhlásit se
       </a>
     </div>
   </nav>
@@ -46,6 +46,7 @@
       <div class="actions">
         <span id="saved" class="chip ok" role="status" aria-live="polite"></span>
         <button type="button" class="btn outline" id="print">Tisk nebo PDF</button>
+        <button type="button" class="btn outline" id="prev" hidden>Zpět o krok</button>
         <button type="button" class="btn" id="next"></button>
       </div>
     </header>
@@ -123,9 +124,13 @@
     <span></span>
   </div>
   <form id="roster-form" class="roster-edit-list"></form>
+  <div class="club-pool-box" id="club-pool-box">
+    <select id="pool-player-select" aria-label="Vybrat hráče z kádru klubu"></select>
+    <button type="button" class="btn outline small" id="add-pool-btn">Přidat z kádru</button>
+  </div>
   <div class="add-player-box">
     <input type="number" id="new-p-num" placeholder="Č." min="1" max="99">
-    <input type="text" id="new-p-name" placeholder="Nové jméno hráče">
+    <input type="text" id="new-p-name" placeholder="Nový hráč (mimo kádr)">
     <button type="button" class="btn outline small" id="add-player-btn">Přidat</button>
   </div>
   <p id="rost-error" class="error" style="font-size: 0.85rem; margin: 0 0 12px; text-align: center;"></p>
@@ -181,6 +186,7 @@
 <!-- Databáze a logika aplikace -->
 <script src="js/db.js"></script>
 <script src="js/store.js"></script>
+<script src="js/lineups.js"></script>
 <script src="js/match.js"></script>
 </body>
 </html>
