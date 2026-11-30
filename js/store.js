@@ -107,6 +107,68 @@ function validateTeamLineup(teamKey) {
   return '';
 }
 
+function checkEventsConsistency(events, teams) {
+  const sorted = [...events].sort((a, b) => a.minute - b.minute || a.id - b.id);
+  const errors = [];
+
+  for (const teamKey of ['home', 'away']) {
+    const team = teams[teamKey];
+    const onPitch = new Set(team.roster.filter(p => p.isStarter).map(p => p.number));
+    const subbedOut = new Set();
+    const subbedIn = new Set();
+    const ejected = new Set();
+    const yellows = {};
+
+    for (const e of sorted) {
+      if (e.team !== teamKey) continue;
+      const pName = getPlayerName(teamKey, e.playerNum);
+
+      if (ejected.has(e.playerNum)) {
+        errors.push(`${pName} už byl vyloučen a nemůže mít další událost v ${e.minute}. min.`);
+        continue;
+      }
+
+      if (e.type === 'goal') {
+        if (!onPitch.has(e.playerNum)) {
+          errors.push(`${pName} nebyl v ${e.minute}. min na hřišti (nemůže vstřelit branku).`);
+        }
+      } else if (e.type === 'yellow') {
+        yellows[e.playerNum] = (yellows[e.playerNum] || 0) + 1;
+        if (yellows[e.playerNum] > 2) {
+          errors.push(`${pName} má zapsané více než 2 žluté karty.`);
+        }
+      } else if (e.type === 'red') {
+        ejected.add(e.playerNum);
+        onPitch.delete(e.playerNum);
+      } else if (e.type === 'sub') {
+        const inName = getPlayerName(teamKey, e.playerInNum);
+        if (!onPitch.has(e.playerNum)) {
+          errors.push(`${pName} nebyl v ${e.minute}. min na hřišti (nelze vystřídat).`);
+        }
+        if (onPitch.has(e.playerInNum) || subbedIn.has(e.playerInNum) || subbedOut.has(e.playerInNum)) {
+          errors.push(`${inName} už do utkání zasáhl nebo je na hřišti.`);
+        }
+        if (ejected.has(e.playerInNum)) {
+          errors.push(`${inName} byl vyloučen a nemůže nastoupit.`);
+        }
+        onPitch.delete(e.playerNum);
+        subbedOut.add(e.playerNum);
+        onPitch.add(e.playerInNum);
+        subbedIn.add(e.playerInNum);
+      }
+    }
+
+    for (const [numStr, count] of Object.entries(yellows)) {
+      const n = Number(numStr);
+      if (count >= 2 && !ejected.has(n)) {
+        errors.push(`Chybí červená karta po 2. ŽK: ${getPlayerName(teamKey, n)}`);
+      }
+    }
+  }
+
+  return errors;
+}
+
 function validate(s) {
   const checks = [
     { ok: s.lineupsConfirmed.home && s.lineupsConfirmed.away, label: 'Sestavy potvrzeny oběma kluby' },
@@ -116,20 +178,12 @@ function validate(s) {
     }
   ];
 
-  const bad = [];
-  for (const team of ['home', 'away']) {
-    const yellows = {};
-    const reds = new Set();
-    for (const e of s.events) {
-      if (e.team !== team) continue;
-      if (e.type === 'yellow') yellows[e.playerNum] = (yellows[e.playerNum] || 0) + 1;
-      if (e.type === 'red') reds.add(e.playerNum);
-    }
-    for (const [n, c] of Object.entries(yellows)) {
-      if (c >= 2 && !reds.has(Number(n))) bad.push(getPlayerName(team, Number(n)));
-    }
-  }
-  checks.push({ ok: bad.length === 0, label: 'Druhá žlutá karta má červenou', detail: bad.join(', ') });
+  const logicErrors = checkEventsConsistency(s.events, s.teams);
+  checks.push({
+    ok: logicErrors.length === 0,
+    label: 'Pravidlová a časová správnost událostí',
+    detail: logicErrors.join(' | ')
+  });
 
   if (currentRole === 'referee') {
     checks.push({ ok: s.rewards.fee !== '' && s.rewards.travel !== '', label: 'Odměny rozhodčích uloženy' });

@@ -228,17 +228,41 @@ function refreshGrids(selPlayerNum, selInNum) {
 
   const subbedOut = new Set();
   const subbedIn = new Set();
+  const ejected = new Set();
+  const yellows = {};
+
   for (const ev of state.events) {
-    if (ev.type === 'sub' && ev.team === teamKey && ev.id !== editingId) {
+    if (ev.team !== teamKey || ev.id === editingId) continue;
+    if (ev.type === 'sub') {
       subbedOut.add(ev.playerNum);
       subbedIn.add(ev.playerInNum);
+    } else if (ev.type === 'red') {
+      ejected.add(ev.playerNum);
+    } else if (ev.type === 'yellow') {
+      yellows[ev.playerNum] = (yellows[ev.playerNum] || 0) + 1;
     }
   }
 
-  const outFilter = type === 'sub' ? (p => (p.isStarter || subbedIn.has(p.number)) && !subbedOut.has(p.number)) : null;
-  const inFilter = type === 'sub' ? (p => !p.isStarter && !subbedIn.has(p.number)) : null;
+  const isOnPitch = (num) => {
+    const p = state.teams[teamKey].roster.find(x => x.number === num);
+    return p && (p.isStarter || subbedIn.has(num)) && !subbedOut.has(num) && !ejected.has(num);
+  };
 
-  fillGrid($('player-grid'), 'playerNum', teamKey, selPlayerNum || 0, outFilter);
+  let playerFilter = null;
+  let inFilter = null;
+
+  if (type === 'goal') {
+    playerFilter = (p) => isOnPitch(p.number) || (editingId && p.number === selPlayerNum);
+  } else if (type === 'yellow') {
+    playerFilter = (p) => (!ejected.has(p.number) && (yellows[p.number] || 0) < 2) || (editingId && p.number === selPlayerNum);
+  } else if (type === 'red') {
+    playerFilter = (p) => !ejected.has(p.number) || (editingId && p.number === selPlayerNum);
+  } else if (type === 'sub') {
+    playerFilter = (p) => isOnPitch(p.number) || (editingId && p.number === selPlayerNum);
+    inFilter = (p) => (!p.isStarter && !subbedIn.has(p.number) && !ejected.has(p.number)) || (editingId && p.number === selInNum);
+  }
+
+  fillGrid($('player-grid'), 'playerNum', teamKey, selPlayerNum || 0, playerFilter);
   fillGrid($('in-grid'), 'playerInNum', teamKey, selInNum || 0, inFilter);
 }
 
@@ -265,7 +289,11 @@ function openEventDialog(e) {
 }
 
 form.addEventListener('change', (ev) => {
-  if (ev.target.name === 'type' || ev.target.name === 'team') refreshGrids(num('playerNum'), num('playerInNum'));
+  if (ev.target.name === 'team') {
+    refreshGrids(0, 0);
+  } else if (ev.target.name === 'type') {
+    refreshGrids(num('playerNum'), num('playerInNum'));
+  }
 });
 
 form.addEventListener('submit', async (ev) => {
@@ -276,7 +304,7 @@ form.addEventListener('submit', async (ev) => {
   const playerNum = num('playerNum');
   const playerInNum = num('playerInNum');
 
-  const err = !Number.isInteger(minute) || minute < 1 || minute > 120
+  let err = !Number.isInteger(minute) || minute < 1 || minute > 120
     ? 'Zadejte minutu od 1 do 120.'
     : !playerNum
       ? 'Vyberte hráče.'
@@ -284,7 +312,27 @@ form.addEventListener('submit', async (ev) => {
         ? 'Vyberte hráče, který nastupuje.'
         : type === 'sub' && playerInNum === playerNum
           ? 'Střídaný a nastupující hráč musí být různí.'
-          : '';
+          : !editingId && state.phase === 2 && minute < 46
+            ? 'Ve 2. poločase zadejte minutu od 46 výše (1. poločas upravte v seznamu).'
+            : '';
+
+  if (!err) {
+    const testEvent = {
+      id: editingId || state.nextId,
+      minute, type, team, playerNum,
+      playerInNum: type === 'sub' ? playerInNum : null,
+      goalKind: type === 'goal' ? val('kind') : null
+    };
+    const simulated = editingId
+      ? state.events.map(x => x.id === editingId ? testEvent : x)
+      : [...state.events, testEvent];
+
+    const logicErrs = checkEventsConsistency(simulated, state.teams);
+    // Povolíme uložit 2. žlutou kartu, protože hned po zavření nabídneme automatickou červenou
+    const blockingErr = logicErrs.find(msg => !msg.startsWith('Chybí červená karta po 2. ŽK'));
+    if (blockingErr) err = blockingErr;
+  }
+
   $('form-error').textContent = err;
   if (err) return;
 
@@ -362,8 +410,12 @@ document.addEventListener('DOMContentLoaded', () => {
   $('prev')?.addEventListener('click', async () => {
     if (state.phase <= 0 || state.phase >= 4) return;
     if (state.phase === 1) {
-      const ok = await confirmDialog('Vrátit se před zápas?', 'Sestavy se znovu odemknou pro úpravy.', 'Vrátit zpět');
+      const msg = state.events.length > 0
+        ? 'V zápisu jsou již zadané události. Návratem před zápas se tyto události smažou a sestavy se znovu odemknou. Pokračovat?'
+        : 'Sestavy se znovu odemknou pro úpravy.';
+      const ok = await confirmDialog('Vrátit se před zápas?', msg, 'Vrátit zpět');
       if (!ok) return;
+      state.events = [];
     }
     state.phase -= 1;
     render();

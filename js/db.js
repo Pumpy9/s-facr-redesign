@@ -355,7 +355,11 @@ document.addEventListener('DOMContentLoaded', () => {
           type: e.type,
           teamId: teamId,
           playerId: rosterPlayer ? rosterPlayer.id : null,
+          playerName: rosterPlayer ? rosterPlayer.name : null,
+          playerNum: rosterPlayer ? rosterPlayer.number : e.playerNum,
           playerInId: rosterPlayerIn ? rosterPlayerIn.id : null,
+          playerInName: rosterPlayerIn ? rosterPlayerIn.name : null,
+          playerInNum: rosterPlayerIn ? rosterPlayerIn.number : e.playerInNum,
           note: note
         };
       });

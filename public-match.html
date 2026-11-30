@@ -74,8 +74,8 @@
         const isOwn = e.type === 'goal' && e.note === 'vlastní branka';
         const isHome = isOwn ? (e.teamId !== match.homeId) : (e.teamId === match.homeId);
         const player = getPlayer(e.playerId);
-        const playerName = player ? player.name : 'Neznámý hráč';
-        const playerNum = player ? player.number : '?';
+        const playerName = e.playerName || (player ? player.name : 'Neznámý hráč');
+        const playerNum = e.playerNum || (player ? player.number : '?');
         const clubName = isHome ? homeClub.name : awayClub.name;
 
         let typeIcon = '';
@@ -93,8 +93,8 @@
         let playersHtml = `<p class="tl-row"><span class="jersey">${playerNum}</span><span class="tl-name">${playerName}</span></p>`;
         if (e.type === 'sub') {
           const playerIn = getPlayer(e.playerInId);
-          const inName = playerIn ? playerIn.name : 'Neznámý hráč';
-          const inNum = playerIn ? playerIn.number : '?';
+          const inName = e.playerInName || (playerIn ? playerIn.name : 'Neznámý hráč');
+          const inNum = e.playerInNum || (playerIn ? playerIn.number : '?');
           playersHtml = `
             <p class="tl-row"><span class="tl-arrow out" aria-hidden="true">↓</span><span class="jersey">${playerNum}</span><span class="tl-name">${playerName}</span></p>
             <p class="tl-row"><span class="tl-arrow in" aria-hidden="true">↑</span><span class="jersey">${inNum}</span><span class="tl-name">${inName}</span></p>
