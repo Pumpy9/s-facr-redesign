@@ -30,6 +30,30 @@ function toggleStarterStatus(teamKey, playerId, toStarter) {
   render();
 }
 
+function handleStaffInput(teamKey, field, inputEl) {
+  state.teams[teamKey].staff[field] = inputEl.value;
+  lineupErrors[teamKey] = '';
+  state.lineupsConfirmed[teamKey] = false;
+
+  const col = inputEl.closest('.lineup-col');
+  if (col) {
+    const cb = col.querySelector('.lineup-confirm input[type="checkbox"]');
+    if (cb) cb.checked = false;
+    const errEl = col.querySelector('.lineup-error');
+    if (errEl) errEl.remove();
+  }
+
+  renderChecks();
+  renderActions();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+  const el = $('saved');
+  if (el) {
+    el.className = 'chip ok';
+    el.textContent = 'Uloženo v ' + new Date().toLocaleTimeString('cs-CZ');
+  }
+}
+
 function renderLineups() {
   $('lineups').replaceChildren(...['home', 'away'].map(teamKey => {
     const team = state.teams[teamKey];
@@ -164,15 +188,18 @@ function renderLineups() {
         h('h4', { class: 'roster-title', style: 'margin-bottom: 12px;' }, 'Realizační tým'),
         h('label', { class: 'staff-label' }, 'Vedoucí mužstva (Povinné)', h('input', {
           type: 'text', value: team.staff.manager, disabled: !ed,
-          oninput: (e) => { team.staff.manager = e.target.value; lineupErrors[teamKey] = ''; state.lineupsConfirmed[teamKey] = false; render(); }
+          oninput: (e) => handleStaffInput(teamKey, 'manager', e.target),
+          onchange: () => render()
         })),
         h('label', { class: 'staff-label' }, 'Trenér', h('input', {
           type: 'text', value: team.staff.coach, disabled: !ed,
-          oninput: (e) => { team.staff.coach = e.target.value; state.lineupsConfirmed[teamKey] = false; render(); }
+          oninput: (e) => handleStaffInput(teamKey, 'coach', e.target),
+          onchange: () => render()
         })),
         h('label', { class: 'staff-label' }, 'Lékař / Masér', h('input', {
           type: 'text', value: team.staff.doctor, disabled: !ed,
-          oninput: (e) => { team.staff.doctor = e.target.value; state.lineupsConfirmed[teamKey] = false; render(); }
+          oninput: (e) => handleStaffInput(teamKey, 'doctor', e.target),
+          onchange: () => render()
         }))
       ),
       h('label', { class: 'lineup-confirm', style: 'margin-top: 16px;' },
