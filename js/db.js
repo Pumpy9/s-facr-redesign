@@ -302,6 +302,153 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+/* === DOPLNĚNÍ KOMPLETNÍ PODZIMNÍ A JARNÍ ČÁSTI SOUTĚŽE (1.–18. kolo) === */
+(function populateFullSeason() {
+  if (!db || !Array.isArray(db.clubs) || db.clubs.length < 2) return;
+
+  const roundDates = {
+    1: '08.08.2026 16:30',
+    2: '15.08.2026 16:30',
+    3: '22.08.2026 16:30',
+    4: '29.08.2026 16:30',
+    5: '05.09.2026 16:00',
+    6: '12.09.2026 16:00',
+    7: '19.09.2026 16:00',
+    8: '26.09.2026 15:30',
+    9: '03.10.2026 15:30',
+    10: '10.10.2026 15:00',
+    11: '17.10.2026 15:00',
+    12: '24.10.2026 14:30',
+    13: '28.10.2026 14:30',
+    14: '31.10.2026 14:00',
+    15: '07.11.2026 14:00',
+    16: '27.03.2027 15:00',
+    17: '03.04.2027 15:30',
+    18: '10.04.2027 15:30'
+  };
+
+  // Deterministický generátor pro stálé výsledky tabulky
+  let seedVal = 4219;
+  const rand = () => {
+    seedVal = (seedVal * 16807) % 2147483647;
+    return (seedVal - 1) / 2147483646;
+  };
+
+  const referees = (db.users || []).filter(u => u.role === 'referee');
+  const clubIds = db.clubs.map(c => c.id);
+  const strength = {};
+  clubIds.forEach((id, i) => { strength[id] = clubIds.length - i; });
+
+  // Bergerův rozpis každý s každým (9 kol na polovinu)
+  const rotating = clubIds.slice(1);
+  const fixed = clubIds[0];
+  const baseRounds = [];
+
+  for (let r = 0; r < clubIds.length - 1; r++) {
+    const pairs = [];
+    const opp = rotating[0];
+    pairs.push(r % 2 === 0 ? [fixed, opp] : [opp, fixed]);
+    for (let i = 1; i < clubIds.length / 2; i++) {
+      const a = rotating[i];
+      const b = rotating[rotating.length - i];
+      pairs.push((r + i) % 2 === 0 ? [a, b] : [b, a]);
+    }
+    baseRounds.push(pairs);
+    rotating.push(rotating.shift());
+  }
+
+  let nextMatchId = 2001;
+
+  const buildMatchEvents = (homeId, awayId, scoreHome, scoreAway) => {
+    const events = [];
+    const addGoals = (teamId, count) => {
+      const roster = db.players.filter(p => p.clubId === teamId && p.position !== 'Brankář');
+      const pool = roster.length ? roster : db.players.filter(p => p.clubId === teamId);
+      if (!pool.length) return;
+      for (let g = 0; g < count; g++) {
+        const scorer = pool[Math.floor(rand() * Math.min(pool.length, 8))];
+        events.push({
+          minute: Math.floor(rand() * 88) + 2,
+          type: 'goal',
+          teamId,
+          playerId: scorer.id,
+          note: ''
+        });
+      }
+    };
+    addGoals(homeId, scoreHome);
+    addGoals(awayId, scoreAway);
+    return events.sort((a, b) => a.minute - b.minute);
+  };
+
+  for (let round = 1; round <= 18; round++) {
+    const isSecondHalf = round > 9;
+    const basePairs = baseRounds[(round - 1) % 9].map(([h, a]) => (isSecondHalf ? [a, h] : [h, a]));
+
+    // Respektujeme již existující zápasy v daném kole (např. 1001, 1002, 1003)
+    const existingInRound = db.matches.filter(m => m.round === round);
+    const busyClubs = new Set();
+    existingInRound.forEach(m => {
+      busyClubs.add(m.homeId);
+      busyClubs.add(m.awayId);
+    });
+
+    const finalPairs = [];
+    const leftoverClubs = [];
+
+    for (const [h, a] of basePairs) {
+      if (!busyClubs.has(h) && !busyClubs.has(a)) {
+        finalPairs.push([h, a]);
+      } else {
+        if (!busyClubs.has(h)) leftoverClubs.push(h);
+        if (!busyClubs.has(a)) leftoverClubs.push(a);
+      }
+    }
+
+    for (let i = 0; i + 1 < leftoverClubs.length; i += 2) {
+      finalPairs.push([leftoverClubs[i], leftoverClubs[i + 1]]);
+    }
+
+    const played = round <= 14;
+
+    finalPairs.forEach(([homeId, awayId], idx) => {
+      const refObj = referees.length ? referees[(round + idx) % referees.length] : null;
+      if (played) {
+        const diff = (strength[homeId] - strength[awayId]) * 0.22 + 0.35;
+        const scoreHome = Math.max(0, Math.min(6, Math.round(rand() * 3.1 + Math.max(0, diff))));
+        const scoreAway = Math.max(0, Math.min(5, Math.round(rand() * 2.6 + Math.max(0, -diff))));
+        db.matches.push({
+          id: String(nextMatchId++),
+          round,
+          date: roundDates[round],
+          homeId,
+          awayId,
+          status: 'played',
+          scoreHome,
+          scoreAway,
+          refereeId: refObj ? refObj.id : null,
+          events: buildMatchEvents(homeId, awayId, scoreHome, scoreAway)
+        });
+      } else {
+        db.matches.push({
+          id: String(nextMatchId++),
+          round,
+          date: roundDates[round],
+          homeId,
+          awayId,
+          status: 'scheduled',
+          scoreHome: null,
+          scoreAway: null,
+          refereeId: refObj ? refObj.id : null,
+          events: []
+        });
+      }
+    });
+  }
+
+  db.matches.sort((a, b) => a.round - b.round || Number(a.id) - Number(b.id));
+})();
+
 // --- Automatická synchronizace uzavřených zápisů do veřejné databáze ---
 (function syncClosedMatches() {
   let standingsChanged = false;

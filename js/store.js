@@ -22,7 +22,7 @@ function seed() {
   const awayClub = getClub(dbMatch.awayId);
 
   const prepareRoster = (clubId) => {
-    return getPlayersByClub(clubId).map((p, index) => ({
+    return getPlayersByClub(clubId).slice(0, 14).map((p, index) => ({
       id: p.id,
       name: p.name,
       number: p.number,

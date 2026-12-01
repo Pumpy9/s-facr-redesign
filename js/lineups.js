@@ -233,28 +233,48 @@ function getClubPoolPlayers(teamKey) {
   if (!dbMatch) return [];
   const clubId = teamKey === 'home' ? dbMatch.homeId : dbMatch.awayId;
   const usedIds = new Set(tempRoster.map(p => String(p.id)));
-  return getPlayersByClub(clubId).filter(p => !usedIds.has(String(p.id)));
+  const usedNames = new Set(tempRoster.map(p => p.name.trim().toLowerCase()));
+  return getPlayersByClub(clubId).filter(
+    p => !usedIds.has(String(p.id)) && !usedNames.has(p.name.trim().toLowerCase())
+  );
 }
 
-function renderPoolSelect() {
-  const box = $('club-pool-box');
-  const sel = $('pool-player-select');
-  if (!box || !sel || !editingTeam) return;
+function addPlayerFromPool(dbPlayer) {
+  $('rost-error').textContent = '';
+  let num = dbPlayer.number;
+  if (tempRoster.some(p => p.number === num)) {
+    num = 1;
+    while (tempRoster.some(p => p.number === num)) num++;
+  }
+  tempRoster.push({
+    id: dbPlayer.id,
+    number: num,
+    name: dbPlayer.name,
+    isStarter: tempRoster.filter(p => p.isStarter).length < 11,
+    isGK: false,
+    isCapt: false
+  });
+  renderRosterForm();
+}
+
+function renderPoolSection() {
+  const box = $('club-pool-section');
+  if (!box || !editingTeam) return;
 
   const available = getClubPoolPlayers(editingTeam);
-  box.style.display = available.length ? 'grid' : 'none';
-  sel.replaceChildren(...available.map(p =>
-    h('option', { value: String(p.id) }, `#${p.number} ${p.name} (${p.position})`)
-  ));
-}
-
-function openRosterDialog(teamKey) {
-  editingTeam = teamKey;
-  tempRoster = JSON.parse(JSON.stringify(state.teams[teamKey].roster));
-  $('rost-title').textContent = `Správa soupisky – ${state.teams[teamKey].name}`;
-  $('rost-error').textContent = '';
-  renderRosterForm();
-  $('roster-dialog').showModal();
+  box.replaceChildren(
+    h('p', { class: 'pool-title' }, 'Hráči z kádru klubu k doplnění:'),
+    available.length
+      ? h('div', { class: 'pool-chips' }, ...available.map(p =>
+          h('button', {
+            type: 'button',
+            class: 'pool-chip-btn',
+            title: `Přidat hráče ${p.name} do zápisu`,
+            onclick: () => addPlayerFromPool(p)
+          }, `+ #${p.number} ${p.name} (${p.position})`)
+        ))
+      : h('p', { class: 'muted', style: 'font-size: 0.85rem;' }, 'Všichni registrovaní hráči klubu jsou již v nominaci.')
+  );
 }
 
 function renderRosterForm() {
@@ -273,7 +293,16 @@ function renderRosterForm() {
       h('button', { type: 'button', class: 'del-btn', title: 'Odebrat ze zápisu', onclick: () => { tempRoster.splice(index, 1); renderRosterForm(); } }, '×')
     )
   ));
-  renderPoolSelect();
+  renderPoolSection();
+}
+
+function openRosterDialog(teamKey) {
+  editingTeam = teamKey;
+  tempRoster = JSON.parse(JSON.stringify(state.teams[teamKey].roster));
+  $('rost-title').textContent = `Správa soupisky – ${state.teams[teamKey].name}`;
+  $('rost-error').textContent = '';
+  renderRosterForm();
+  $('roster-dialog').showModal();
 }
 
 if ($('add-pool-btn')) {

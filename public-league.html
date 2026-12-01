@@ -3,17 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>9. liga skupina B – Veřejný portál IS FAČR</title>
+<title>Soutěže a výsledky – Veřejný portál IS FAČR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 <style>
-  .table-wrapper { overflow-x: auto; background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(20,24,43,.12); margin-bottom: 32px; }
-  .data-table { width: 100%; border-collapse: collapse; text-align: center; }
-  .data-table th, .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  .data-table th { background: #f8f9fc; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
-  .data-table td:nth-child(2) { text-align: left; font-weight: 600; }
-  .data-table tbody tr:hover { background: var(--surface); cursor: pointer; }
-  
-  .score-box { background: var(--primary); color: #fff; padding: 4px 12px; border-radius: 8px; font-weight: 700; display: inline-block; min-width: 48px; }
+  .breadcrumbs { font-size: 0.9rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .breadcrumbs a { color: var(--primary); text-decoration: none; font-weight: 500; }
+
+  .league-top-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 24px;
+    align-items: start;
+    margin-bottom: 24px;
+  }
+
+  .data-table { text-align: center; }
+  .data-table th:nth-child(2), .data-table td:nth-child(2) { text-align: left; }
+  .data-table tbody tr { cursor: pointer; }
+
+  .row-promo td:first-child { border-left: 4px solid var(--ok); font-weight: 700; color: var(--ok); }
+  .row-releg td:first-child { border-left: 4px solid var(--danger); font-weight: 700; color: var(--danger); }
+
+  .legend-bar { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+  .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+  .scorers-list { list-style: none; padding: 0; margin: 12px 0 0; }
+  .scorers-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .scorers-list li:last-child { border-bottom: 0; }
+  .scorer-rank {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .scorer-info { flex: 1; min-width: 0; }
+  .scorer-info strong { display: block; font-size: 0.95rem; }
+  .scorer-info small { color: var(--muted); font-size: 0.82rem; }
+
+  .filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-btn {
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: 20px;
+    border: 1px solid #B9BFD3;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .score-box {
+    display: inline-block;
+    font-family: var(--font-num);
+    font-weight: 700;
+    font-size: 1.15rem;
+    padding: 3px 12px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+  }
+  .score-box.pending { background: var(--surface); color: var(--muted); border: 1px solid var(--line); font-size: 0.95rem; }
+
+  @media (max-width: 980px) {
+    .league-top-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -28,107 +101,204 @@
 </header>
 
 <main class="public-main">
+  <nav class="breadcrumbs" aria-label="Drobečková navigace">
+    <a href="portal.html">FAČR</a> &rsaquo;
+    <span>Zlínský kraj</span> &rsaquo;
+    <span>OFS Kroměříž</span> &rsaquo;
+    <strong id="bc-league" style="color: var(--text);"></strong>
+  </nav>
+
   <div style="margin-bottom: 24px;">
-    <p class="muted" id="league-region"></p>
-    <h1 id="league-name">Načítání soutěže...</h1>
+    <p class="muted" style="font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px;">Soutěžní ročník 2026/2027 • Řídící komise: OFS Kroměříž</p>
+    <h1 id="league-title"></h1>
   </div>
 
-  <div class="grid">
-    <!-- Průběžná tabulka -->
-    <section aria-labelledby="tab-h" style="grid-column: 1 / span 2;">
-      <h2 id="tab-h" style="margin-bottom: 16px;">Průběžná tabulka</h2>
-      <div class="table-wrapper">
+  <div class="league-top-grid">
+    <section class="card" aria-labelledby="standings-h">
+      <div class="card-head">
+        <h2 id="standings-h">Tabulka soutěže</h2>
+        <span class="chip">Aktuální pořadí</span>
+      </div>
+      <div class="table-wrapper" style="box-shadow: none; margin: 12px 0 0;">
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width: 40px;">#</th>
+              <th style="width: 56px;">Poř.</th>
               <th>Klub</th>
-              <th title="Odehrané zápasy">Z</th>
-              <th title="Výhry">V</th>
-              <th title="Remízy">R</th>
-              <th title="Prohry">P</th>
-              <th title="Skóre">Skóre</th>
-              <th title="Body">B</th>
+              <th>Z</th>
+              <th>V</th>
+              <th>R</th>
+              <th>P</th>
+              <th>Skóre</th>
+              <th>Body</th>
             </tr>
           </thead>
-          <tbody id="standings-body">
-            <!-- Vygenerováno pomocí JS -->
-          </tbody>
+          <tbody id="standings-body"></tbody>
         </table>
+      </div>
+      <div class="legend-bar">
+        <span><i class="legend-dot" style="background: var(--ok);"></i>Postup do 8. ligy</span>
+        <span><i class="legend-dot" style="background: var(--danger);"></i>Sestup do 10. ligy</span>
       </div>
     </section>
 
-    <!-- Rozpis zápasů -->
-    <section aria-labelledby="mat-h" style="grid-column: 1 / span 2;">
-      <h2 id="mat-h" style="margin-bottom: 16px;">Poslední a nadcházející zápasy</h2>
-      <div class="table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th style="text-align: left;">Kolo / Datum</th>
-              <th style="text-align: right;">Domácí</th>
-              <th>Výsledek</th>
-              <th style="text-align: left;">Hosté</th>
-              <th>Detail</th>
-            </tr>
-          </thead>
-          <tbody id="matches-body">
-            <!-- Vygenerováno pomocí JS -->
-          </tbody>
-        </table>
+    <section class="card" aria-labelledby="scorers-h">
+      <div class="card-head">
+        <h2 id="scorers-h">Nejlepší střelci</h2>
+        <span class="chip ok">TOP 10</span>
       </div>
+      <ul class="scorers-list" id="scorers-list"></ul>
     </section>
   </div>
+
+  <section class="card" aria-labelledby="matches-h">
+    <div class="filter-bar">
+      <h2 id="matches-h">Rozpis a výsledky utkání</h2>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <div class="filter-pills" role="group" aria-label="Filtr stavu utkání">
+          <button type="button" class="pill-btn active" data-status="all">Vše</button>
+          <button type="button" class="pill-btn" data-status="played">Odehrané</button>
+          <button type="button" class="pill-btn" data-status="scheduled">Nadcházející</button>
+        </div>
+        <select id="round-filter" aria-label="Filtrovat podle kola">
+          <option value="all">Všechna kola</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrapper" style="box-shadow: none; margin-bottom: 0;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kolo</th>
+            <th>Datum a čas</th>
+            <th style="text-align: right;">Domácí</th>
+            <th>Výsledek</th>
+            <th style="text-align: left;">Hosté</th>
+            <th>Zápis</th>
+          </tr>
+        </thead>
+        <tbody id="matches-body"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
-<!-- Načtení naší databáze -->
 <script src="js/db.js"></script>
 <script>
-  // 1. Zobrazení hlavičky soutěže
-  document.getElementById('league-name').textContent = db.league.name;
-  document.getElementById('league-region').textContent = `${db.league.region} | Sezóna ${db.league.season}`;
+  document.getElementById('league-title').textContent = db.league.name;
+  document.getElementById('bc-league').textContent = db.league.name;
 
-  // 2. Vykreslení tabulky (Standings)
-  const standingsBody = document.getElementById('standings-body');
-  standingsBody.innerHTML = db.league.standings.map(row => `
-    <tr onclick="window.location.href='public-club.html?id=${row.clubId}'">
-      <td><strong>${row.rank}.</strong></td>
-      <td>
-        <a href="#" style="color: var(--text); text-decoration: none;">
-          ${getClubName(row.clubId)}
-        </a>
-      </td>
-      <td>${row.played}</td>
-      <td>${row.w}</td>
-      <td>${row.d}</td>
-      <td>${row.l}</td>
-      <td>${row.goalsFor}:${row.goalsAgainst}</td>
-      <td style="font-weight: 700; color: var(--primary); font-size: 1.1rem;">${row.points}</td>
-    </tr>
-  `).join('');
+  /* --- Dynamický výpočet tabulky ze všech odehraných utkání --- */
+  const stats = {};
+  db.clubs.forEach(c => {
+    stats[c.id] = { club: c, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+  });
 
-  // 3. Vykreslení zápasů (Matches)
-  const matchesBody = document.getElementById('matches-body');
-  matchesBody.innerHTML = db.matches.map(m => {
-    const isPlayed = m.status === 'played';
-    const scoreHtml = isPlayed 
-      ? `<span class="score-box">${m.scoreHome} : ${m.scoreAway}</span>` 
-      : `<span class="chip">Neodehráno</span>`;
-      
+  db.matches.filter(m => m.status === 'played').forEach(m => {
+    const h = stats[m.homeId];
+    const a = stats[m.awayId];
+    if (!h || !a) return;
+    h.played++; a.played++;
+    h.gf += m.scoreHome; h.ga += m.scoreAway;
+    a.gf += m.scoreAway; a.ga += m.scoreHome;
+    if (m.scoreHome > m.scoreAway) { h.w++; h.pts += 3; a.l++; }
+    else if (m.scoreHome < m.scoreAway) { a.w++; a.pts += 3; h.l++; }
+    else { h.d++; a.d++; h.pts += 1; a.pts += 1; }
+  });
+
+  const sortedStandings = Object.values(stats).sort((a, b) =>
+    b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf
+  );
+
+  document.getElementById('standings-body').innerHTML = sortedStandings.map((row, idx) => {
+    const rowCls = idx === 0 ? 'row-promo' : (idx === sortedStandings.length - 1 ? 'row-releg' : '');
     return `
-      <tr>
-        <td style="text-align: left;"><span class="muted">${m.round}. kolo</span><br>${m.date}</td>
-        <td style="text-align: right; font-weight: 600;">${getClubName(m.homeId)}</td>
-        <td>${scoreHtml}</td>
-        <td style="text-align: left; font-weight: 600;">${getClubName(m.awayId)}</td>
-        <td>
-          <a href="public-match.html?id=${m.id}" class="btn outline small" style="min-height: 32px; padding: 0 12px; font-size: 0.85rem;">
-            Zápis
-          </a>
-        </td>
+      <tr class="${rowCls}" onclick="window.location.href='public-club.html?id=${row.club.id}'">
+        <td>${idx + 1}.</td>
+        <td><strong>${row.club.name}</strong></td>
+        <td>${row.played}</td>
+        <td>${row.w}</td>
+        <td>${row.d}</td>
+        <td>${row.l}</td>
+        <td>${row.gf}:${row.ga}</td>
+        <td><strong>${row.pts}</strong></td>
       </tr>
     `;
   }).join('');
+
+  /* --- Žebříček střelců (TOP 10) --- */
+  const topScorers = [...db.players]
+    .filter(p => (p.goals || 0) > 0)
+    .sort((a, b) => b.goals - a.goals || a.name.localeCompare(b.name, 'cs'))
+    .slice(0, 10);
+
+  document.getElementById('scorers-list').innerHTML = topScorers.length
+    ? topScorers.map((p, i) => {
+        const club = getClub(p.clubId);
+        return `
+          <li>
+            <span class="scorer-rank">${i + 1}.</span>
+            <div class="scorer-info">
+              <strong>${p.name}</strong>
+              <small>${club ? club.shortName : ''} • ${p.position}</small>
+            </div>
+            <span class="chip ok" style="font-weight: 700;">${p.goals} gólů</span>
+          </li>
+        `;
+      }).join('')
+    : '<li class="empty">Zatím nebyl vstřelen žádný gól.</li>';
+
+  /* --- Rozpis zápasů s filtrací --- */
+  const roundSelect = document.getElementById('round-filter');
+  const rounds = [...new Set(db.matches.map(m => m.round))].sort((a, b) => a - b);
+  rounds.forEach(r => {
+    const opt = document.createElement('option');
+    opt.value = String(r);
+    opt.textContent = `${r}. kolo`;
+    roundSelect.appendChild(opt);
+  });
+
+  let statusFilter = 'all';
+
+  function renderMatchesTable() {
+    const selectedRound = roundSelect.value;
+    const filtered = db.matches.filter(m => {
+      const okStatus = statusFilter === 'all' || (statusFilter === 'played' ? m.status === 'played' : m.status !== 'played');
+      const okRound = selectedRound === 'all' || String(m.round) === selectedRound;
+      return okStatus && okRound;
+    });
+
+    document.getElementById('matches-body').innerHTML = filtered.length
+      ? filtered.map(m => {
+          const home = getClub(m.homeId);
+          const away = getClub(m.awayId);
+          const played = m.status === 'played';
+          return `
+            <tr onclick="window.location.href='public-match.html?id=${m.id}'">
+              <td><strong>${m.round}.</strong></td>
+              <td class="muted">${m.date}</td>
+              <td style="text-align: right;"><strong>${home ? home.name : 'Domácí'}</strong></td>
+              <td><span class="score-box ${played ? '' : 'pending'}">${played ? `${m.scoreHome} : ${m.scoreAway}` : 'Neodehráno'}</span></td>
+              <td style="text-align: left;"><strong>${away ? away.name : 'Hosté'}</strong></td>
+              <td><a href="public-match.html?id=${m.id}" class="badge-link" onclick="event.stopPropagation()">Detail</a></td>
+            </tr>
+          `;
+        }).join('')
+      : '<tr><td colspan="6" class="empty" style="text-align: center;">Zvolenému filtru neodpovídá žádné utkání.</td></tr>';
+  }
+
+  document.querySelectorAll('.pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      statusFilter = btn.dataset.status;
+      renderMatchesTable();
+    });
+  });
+  roundSelect.addEventListener('change', renderMatchesTable);
+
+  renderMatchesTable();
 </script>
 </body>
 </html>

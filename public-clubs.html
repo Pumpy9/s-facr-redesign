@@ -6,10 +6,32 @@
 <title>Adresář klubů – Veřejný portál IS FAČR</title>
 <link rel="stylesheet" href="css/styles.css">
 <style>
-  .clubs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
-  .club-card { background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: 0 1px 3px rgba(20,24,43,.12); text-decoration: none; color: var(--text); display: flex; align-items: center; gap: 16px; transition: transform 0.2s; }
-  .club-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(30,42,94,.15); }
-  .club-color { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--line); flex-shrink: 0; }
+  .clubs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+  .club-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .club-head { display: flex; align-items: center; gap: 14px; }
+  .club-color {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .club-meta { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.9rem; }
 </style>
 </head>
 <body>
@@ -24,22 +46,61 @@
 </header>
 
 <main class="public-main">
-  <h1 style="margin-bottom: 24px;">Adresář klubů (Zlínský kraj)</h1>
-  <div class="clubs-grid" id="clubs-container"></div>
+  <div class="head" style="margin-bottom: 24px;">
+    <div>
+      <p class="muted" style="font-weight: 600; font-size: 0.85rem; text-transform: uppercase;">Účastníci 9. ligy mužů – skupina B</p>
+      <h1>Adresář klubů</h1>
+    </div>
+    <input type="search" id="club-search" placeholder="Hledat klub nebo vedoucího..." aria-label="Hledat klub" style="min-width: 280px; min-height: 46px;">
+  </div>
+
+  <div class="clubs-grid" id="clubs-grid"></div>
 </main>
 
 <script src="js/db.js"></script>
 <script>
-  const container = document.getElementById('clubs-container');
-  container.innerHTML = db.clubs.map(c => `
-    <a href="public-club.html?id=${c.id}" class="club-card">
-      <div class="club-color" style="background: linear-gradient(135deg, ${c.colors[0]} 50%, ${c.colors[1]} 50%);"></div>
-      <div>
-        <h3 style="margin: 0 0 4px; font-size: 1.1rem;">${c.name}</h3>
-        <p class="muted" style="font-size: 0.9rem;">ID: ${c.id} | ${c.district}</p>
-      </div>
-    </a>
-  `).join('');
+  const grid = document.getElementById('clubs-grid');
+  const searchInput = document.getElementById('club-search');
+
+  function renderClubs() {
+    const q = searchInput.value.trim().toLowerCase();
+    const filtered = db.clubs.filter(c =>
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.shortName.toLowerCase().includes(q) ||
+      (c.manager && c.manager.toLowerCase().includes(q))
+    );
+
+    if (!filtered.length) {
+      grid.innerHTML = '<p class="muted">Zadanému hledání neodpovídá žádný klub.</p>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(c => {
+      const playersCount = getPlayersByClub(c.id).length;
+      const initials = c.shortName.slice(0, 2).toUpperCase();
+      return `
+        <a href="public-club.html?id=${c.id}" class="card club-card">
+          <div>
+            <div class="club-head">
+              <div class="club-color" style="background: ${c.color || 'var(--primary)'};">${initials}</div>
+              <div>
+                <h2 style="font-size: 1.15rem; margin-bottom: 2px;">${c.name}</h2>
+                <p class="muted" style="font-size: 0.88rem;">Vedoucí: ${c.manager || 'Neuvedeno'}</p>
+              </div>
+            </div>
+          </div>
+          <div class="club-meta">
+            <span class="chip">${playersCount} hráčů na soupisce</span>
+            <span style="font-weight: 600; color: var(--primary);">Detail klubu &rarr;</span>
+          </div>
+        </a>
+      `;
+    }).join('');
+  }
+
+  searchInput.addEventListener('input', renderClubs);
+  renderClubs();
 </script>
 </body>
 </html>

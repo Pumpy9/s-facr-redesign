@@ -374,3 +374,38 @@ legend { font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 6px; 
   text-align: left;
   line-height: 1.35;
 }
+
+/* === VÝBĚR VOLNÝCH HRÁČŮ KLUBU V DIALOGU SOUPISKY === */
+.club-pool-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.pool-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.pool-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pool-chip-btn {
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1px solid #B9BFD3;
+  background: var(--surface);
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pool-chip-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}

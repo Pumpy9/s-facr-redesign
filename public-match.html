@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 <style>
-  .public-main { padding: 32px 24px; max-width: 1360px; margin: 0 auto; width: 100%; flex-grow: 1; display: flex; flex-direction: column; gap: 24px; }
-  .breadcrumbs { font-size: 0.9rem; color: var(--muted); display: flex; gap: 8px; }
+  .public-main { max-width: 1360px; display: flex; flex-direction: column; gap: 24px; }
+  .breadcrumbs { font-size: 0.9rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
   .breadcrumbs a { color: var(--primary); text-decoration: none; font-weight: 500; }
 
   .match-layout {
@@ -36,6 +36,15 @@
         "home away";
     }
   }
+  @media (max-width: 768px) {
+    .match-layout {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "timeline"
+        "home"
+        "away";
+    }
+  }
 </style>
 </head>
 <body>
@@ -56,7 +65,7 @@
 <script src="js/db.js"></script>
 <script>
   const urlParams = new URLSearchParams(window.location.search);
-  const matchId = urlParams.get('id') || "1001";
+  const matchId = urlParams.get('id') || '1001';
   const match = getMatch(matchId);
   const container = document.getElementById('match-container');
 
@@ -65,12 +74,35 @@
   } else {
     const homeClub = getClub(match.homeId);
     const awayClub = getClub(match.awayId);
+    const referee = match.refereeId ? db.users.find(u => u.id === match.refereeId) : null;
     const isPlayed = match.status === 'played';
 
-    let eventsHtml = '<li class="empty">Zatím nebyly zaznamenány žádné události.</li>';
+    // Výpočet poločasového skóre z událostí do 45. minuty
+    let htHome = 0;
+    let htAway = 0;
+    if (Array.isArray(match.events)) {
+      match.events.forEach(e => {
+        if (e.type === 'goal' && e.minute <= 45) {
+          const isOwn = e.note === 'vlastní branka';
+          const scorerClubId = isOwn ? (e.teamId === match.homeId ? match.awayId : match.homeId) : e.teamId;
+          if (scorerClubId === match.homeId) htHome++;
+          else if (scorerClubId === match.awayId) htAway++;
+        }
+      });
+    }
+
+    let eventsHtml = `<li class="empty">${isPlayed ? 'V utkání nebyly zaznamenány žádné události.' : 'Utkání ještě nebylo odehráno.'}</li>`;
     if (match.events && match.events.length > 0) {
       const sortedEvents = [...match.events].sort((a, b) => a.minute - b.minute);
-      eventsHtml = sortedEvents.map(e => {
+      const rows = [];
+      let halfInserted = false;
+
+      sortedEvents.forEach(e => {
+        if (!halfInserted && e.minute > 45) {
+          rows.push(`<li class="tl-half"><span>Poločas ${htHome} : ${htAway}</span></li>`);
+          halfInserted = true;
+        }
+
         const isOwn = e.type === 'goal' && e.note === 'vlastní branka';
         const isHome = isOwn ? (e.teamId !== match.homeId) : (e.teamId === match.homeId);
         const player = getPlayer(e.playerId);
@@ -112,7 +144,7 @@
           `;
         }
 
-        return `
+        rows.push(`
           <li class="tl-item ${isHome ? 'home' : 'away'}">
             <span class="tl-min">${e.minute}′</span>
             <div class="tl-ev">
@@ -122,19 +154,13 @@
               ${redDetailsHtml}
             </div>
           </li>
-        `;
+        `);
+      });
 
-        return `
-          <li class="tl-item ${isHome ? 'home' : 'away'}">
-            <span class="tl-min">${e.minute}′</span>
-            <div class="tl-ev">
-              <p class="tl-team">${clubName}</p>
-              <p class="tl-row">${typeIcon}<strong>${typeText}</strong>${noteHtml}</p>
-              ${playersHtml}
-            </div>
-          </li>
-        `;
-      }).join('');
+      if (!halfInserted && isPlayed) {
+        rows.push(`<li class="tl-half"><span>Poločas ${htHome} : ${htAway}</span></li>`);
+      }
+      eventsHtml = rows.join('');
     }
 
     const renderRoster = (teamKey, clubId) => {
@@ -184,9 +210,10 @@
 
     container.innerHTML = `
       <div class="breadcrumbs">
+        <a href="portal.html">FAČR</a> &rsaquo;
         <a href="public-league.html">${db.league.name}</a> &rsaquo;
         <span>${match.round}. kolo</span> &rsaquo;
-        <span>Detail utkání</span>
+        <strong>Detail utkání</strong>
       </div>
 
       <section class="scoreboard" aria-label="Skóre">
@@ -197,9 +224,11 @@
           <span>${isPlayed ? match.scoreAway : '-'}</span>
         </p>
         <p class="sb-team sb-away">${awayClub.name}</p>
-        <div class="sb-meta">
+        <div class="sb-meta" style="flex-wrap: wrap;">
           <span class="sb-phase">${isPlayed ? 'Zápas ukončen' : 'Neodehráno'}</span>
+          ${isPlayed ? `<span>Poločas ${htHome} : ${htAway}</span>` : ''}
           <span>${match.date}</span>
+          <span>Rozhodčí: <strong>${referee ? referee.name : 'Bude delegován'}</strong></span>
         </div>
       </section>
 
